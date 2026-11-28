@@ -9,6 +9,11 @@ import (
 // readXattrs combines stored attributes and catalog-backed special attributes.
 func (fs *HFSPlus) readXattrs(id CatalogNodeID, record BTRecord) (map[string]*File, error) {
 	out := make(map[string]*File)
+	if finder, err := catalogFinderInfo(record); err != nil {
+		return nil, err
+	} else if finder != nil {
+		out[types.XATTR_FINDER_INFO_EA_NAME] = finder
+	}
 	if resource, err := fs.resourceFork(record); err != nil {
 		return nil, fmt.Errorf("resource fork for node %d: %w", id, err)
 	} else if resource != nil {
