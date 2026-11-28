@@ -61,8 +61,8 @@ func New(device io.ReaderAt) (*HFSPlus, error) {
 		return nil, fmt.Errorf("invalid HFS+ signature: %x", fs.volumeHdr.Signature)
 	}
 
-	// Only the catalog tree is parsed. The extents overflow, attributes and
-	// startup trees are skipped because nothing in this package reads them.
+	// Parse the catalog eagerly. Metadata lookups read the attributes tree
+	// on demand. The extents overflow and startup trees are not parsed.
 	catalog, err := fs.readBTree(fs.volumeHdr.CatalogFile)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read catalog B-tree: %v", err)

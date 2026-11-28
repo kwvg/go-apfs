@@ -24,9 +24,11 @@ type InodeMetadata struct {
 	UID, GID, BSDFlags uint32
 	Created, Modified  time.Time
 	Changed, Accessed  time.Time
+	Xattrs             map[string]*File
 }
 
-// ReadMetadataID returns the stored POSIX metadata for a catalog node.
+// ReadMetadataID returns inode metadata and sized readers for stored xattrs.
+// Keep the underlying volume open while consuming the readers.
 func (fsys *HFSPlus) ReadMetadataID(id CatalogNodeID) (InodeMetadata, error) {
 	record, err := fsys.metadataRecord(id)
 	if err != nil {
@@ -55,8 +57,13 @@ func (fsys *HFSPlus) ReadMetadataID(id CatalogNodeID) (InodeMetadata, error) {
 			"catalog node %d has unsupported record type %T", id, record,
 		)
 	}
+	xattrs, err := fsys.readXattrs(id, record)
+	if err != nil {
+		return InodeMetadata{}, fmt.Errorf("catalog node %d attributes: %w", id, err)
+	}
 	expanded := hasExpandedTimes(record)
 	return InodeMetadata{
+		Xattrs: xattrs,
 		Mode:   bsd.FileMode, UID: bsd.OwnerID, GID: bsd.GroupID,
 		BSDFlags: uint32(bsd.OwnerFlags) | uint32(bsd.AdminFlags)<<16,
 		Created:  hfsCatalogTime(created, expanded),
